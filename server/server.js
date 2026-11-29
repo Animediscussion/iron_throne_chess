@@ -7,13 +7,11 @@ import { Server } from "socket.io";
 
 import connectDB from "./config/db.js";
 import initializeSocket from "./sockets/index.js";
+import authRoutes from "./routes/authRoutes.js";
 
 const app = express();
-
-// Create HTTP server
 const httpServer = http.createServer(app);
 
-// Express middleware
 app.use(
   cors({
     origin: process.env.CLIENT_URL,
@@ -21,10 +19,10 @@ app.use(
   }),
 );
 
-app.use(express.json());
+app.use(express.json({ limit: "10kb" }));
 app.use(express.urlencoded({ extended: true }));
 
-// Basic API health check
+// Health check
 app.get("/api/health", (req, res) => {
   res.status(200).json({
     success: true,
@@ -33,7 +31,10 @@ app.get("/api/health", (req, res) => {
   });
 });
 
-// Handle unknown routes
+// Authentication APIs
+app.use("/api/auth", authRoutes);
+
+// 404 handler
 app.use((req, res) => {
   res.status(404).json({
     success: false,
@@ -41,7 +42,7 @@ app.use((req, res) => {
   });
 });
 
-// Socket.IO server
+// Socket.IO setup
 const io = new Server(httpServer, {
   cors: {
     origin: process.env.CLIENT_URL,
@@ -50,14 +51,23 @@ const io = new Server(httpServer, {
   },
 });
 
-// Initialize socket events
 initializeSocket(io);
 
-// Start server after database connection
+// Start server
 const startServer = async () => {
   try {
     if (!process.env.MONGODB_URI) {
       throw new Error("MONGODB_URI is missing from .env");
+    }
+
+    if (
+      !process.env.JWT_SECRET ||
+      process.env.JWT_SECRET.length < 32 ||
+      process.env.JWT_SECRET === "replace_this_with_a_long_random_secret"
+    ) {
+      throw new Error(
+        "Set a unique JWT_SECRET containing at least 32 characters.",
+      );
     }
 
     await connectDB();
@@ -70,6 +80,7 @@ const startServer = async () => {
       console.log("--------------------------------");
       console.log(`Server: http://localhost:${PORT}`);
       console.log(`Environment: ${process.env.NODE_ENV}`);
+      console.log("Authentication: Ready");
       console.log("Socket.IO: Ready");
     });
   } catch (error) {
