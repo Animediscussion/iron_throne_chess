@@ -9,6 +9,7 @@ import { ProtectedRoute, PublicOnlyRoute } from "./components/RouteGuards";
 import HomePage from "./pages/HomePage";
 import AuthPage from "./pages/AuthPage";
 import PlayPage from "./pages/PlayPage";
+import GamePage from "./pages/GamePage";
 
 const theme = createTheme({
   primaryColor: "yellow",
@@ -34,6 +35,7 @@ const App = () => {
 
             <Route element={<ProtectedRoute />}>
               <Route path="/play" element={<PlayPage />} />
+              <Route path="/game" element={<GamePage />} />
             </Route>
 
             <Route path="*" element={<Navigate to="/" replace />} />

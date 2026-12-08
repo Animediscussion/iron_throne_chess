@@ -62,6 +62,9 @@ const PlayPage = () => {
               <Button component={Link} to="/" variant="outline" color="yellow">
                 Return to Main Hall
               </Button>
+              <Button component={Link} to="/game" color="yellow">
+                Start a Chess Game
+              </Button>
             </Group>
           </Stack>
         </Paper>
