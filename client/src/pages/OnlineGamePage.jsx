@@ -38,6 +38,8 @@ const PROMOTION_PIECES = {
     n: "♞",
   },
 };
+const [lifecycleBusy, setLifecycleBusy] = useState(false);
+const [confirmResign, setConfirmResign] = useState(false);
 
 // Reusable Socket.IO acknowledgement helper.
 const emitWithAck = (socket, event, payload = {}) => {
@@ -359,6 +361,46 @@ const OnlineGamePage = () => {
     }
   };
 
+  const runGameAction = async (eventName) => {
+    setLifecycleBusy(true);
+    setError("");
+
+    try {
+      const response = await emitWithAck(socketRef.current, eventName, {
+        roomCode: activeRoomRef.current,
+      });
+
+      setGameState(response.game);
+
+      return true;
+    } catch (err) {
+      setError(err.message);
+      return false;
+    } finally {
+      setLifecycleBusy(false);
+    }
+  };
+
+  const handleOfferDraw = () => {
+    return runGameAction("game:draw-offer");
+  };
+
+  const handleAcceptDraw = () => {
+    return runGameAction("game:draw-accept");
+  };
+
+  const handleDeclineDraw = () => {
+    return runGameAction("game:draw-decline");
+  };
+
+  const handleResign = async () => {
+    const success = await runGameAction("game:resign");
+
+    if (success) {
+      setConfirmResign(false);
+    }
+  };
+
   // ------------------------------------
   // SELECT SQUARE / MOVE PIECES
   // ------------------------------------
@@ -504,6 +546,17 @@ const OnlineGamePage = () => {
   };
 
   const lastMove = gameState?.lastMove || null;
+  const currentPlayer =
+    playerColor === "w" ? gameState?.players?.white : gameState?.players?.black;
+
+  const ownDrawOffer = gameState?.drawOffer?.playerId === currentPlayer?.id;
+
+  const canOfferDraw =
+    gameState?.status === "active" &&
+    gameState?.turn !== playerColor &&
+    !gameState?.drawOffer &&
+    !pendingMove &&
+    !lifecycleBusy;
 
   return (
     <main className="game-page">
