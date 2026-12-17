@@ -834,6 +834,76 @@ const OnlineGamePage = () => {
                       the same accepted board position.
                     </Text>
                   </Paper>
+
+                  {gameState.status === "active" && (
+                    <Stack gap="sm" mt="lg">
+                      <Text fw={700} size="sm">
+                        Game Actions
+                      </Text>
+
+                      {!gameState.drawOffer && (
+                        <>
+                          <Button
+                            color="yellow"
+                            variant="outline"
+                            disabled={!canOfferDraw}
+                            loading={lifecycleBusy}
+                            onClick={handleOfferDraw}
+                          >
+                            Offer Draw
+                          </Button>
+
+                          {!canOfferDraw && (
+                            <Text size="xs" c="dimmed">
+                              You can offer a draw after making your move.
+                            </Text>
+                          )}
+                        </>
+                      )}
+
+                      {gameState.drawOffer && ownDrawOffer && (
+                        <Alert color="yellow" variant="light">
+                          Your draw offer is waiting for your opponent.
+                        </Alert>
+                      )}
+
+                      {gameState.drawOffer && !ownDrawOffer && (
+                        <Paper p="sm" radius="md" withBorder>
+                          <Text fw={600} size="sm">
+                            Your opponent offered a draw.
+                          </Text>
+
+                          <Group grow mt="sm">
+                            <Button
+                              color="green"
+                              loading={lifecycleBusy}
+                              onClick={handleAcceptDraw}
+                            >
+                              Accept
+                            </Button>
+
+                            <Button
+                              color="red"
+                              variant="outline"
+                              loading={lifecycleBusy}
+                              onClick={handleDeclineDraw}
+                            >
+                              Decline
+                            </Button>
+                          </Group>
+                        </Paper>
+                      )}
+
+                      <Button
+                        color="red"
+                        variant="light"
+                        disabled={lifecycleBusy}
+                        onClick={() => setConfirmResign(true)}
+                      >
+                        Resign Game
+                      </Button>
+                    </Stack>
+                  )}
                 </Stack>
               </div>
             </>
@@ -887,6 +957,33 @@ const OnlineGamePage = () => {
           <Text size="xs" c="dimmed">
             Queen · Rook · Bishop · Knight
           </Text>
+        </Stack>
+      </Modal>
+      <Modal
+        opened={confirmResign}
+        onClose={() => setConfirmResign(false)}
+        title="Abandon the Battlefield?"
+        centered
+      >
+        <Stack gap="md">
+          <Text size="sm" c="dimmed">
+            Resigning will immediately end this match and award victory to your
+            opponent.
+          </Text>
+
+          <Group justify="flex-end">
+            <Button
+              variant="default"
+              onClick={() => setConfirmResign(false)}
+              disabled={lifecycleBusy}
+            >
+              Cancel
+            </Button>
+
+            <Button color="red" loading={lifecycleBusy} onClick={handleResign}>
+              Confirm Resignation
+            </Button>
+          </Group>
         </Stack>
       </Modal>
     </main>
