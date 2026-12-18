@@ -760,6 +760,21 @@ const OnlineGamePage = () => {
                 <Stack gap="md">
                   <Paper className="game-panel" radius="lg" p="lg">
                     <Title order={3}>Battle Status</Title>
+                    {gameState.status === "completed" && (
+                      <Alert color="green" mt="md">
+                        <Text fw={700}>
+                          {gameState.result === "white_wins"
+                            ? "White Kingdom Victorious!"
+                            : gameState.result === "black_wins"
+                              ? "Black Kingdom Victorious!"
+                              : "The Battle Ends in a Draw!"}
+                        </Text>
+
+                        <Text size="xs" mt="xs">
+                          Reason: {gameState.endReason?.replaceAll("_", " ")}
+                        </Text>
+                      </Alert>
+                    )}
 
                     <Text size="sm" c="dimmed" mt="sm">
                       {status.label}
