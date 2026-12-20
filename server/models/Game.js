@@ -123,6 +123,30 @@ const gameSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    // Rematch request
+    rematchOfferBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
+
+    rematchOfferAt: {
+      type: Date,
+      default: null,
+    },
+
+    // Links the old and new games
+    rematchGame: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Game",
+      default: null,
+    },
+
+    previousGame: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Game",
+      default: null,
+    },
   },
   {
     timestamps: true,
