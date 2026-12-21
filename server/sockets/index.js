@@ -194,7 +194,8 @@ const populateGame = async (roomCode) => {
   return Game.findOne({ roomCode })
     .populate("whitePlayer", "username")
     .populate("blackPlayer", "username")
-    .populate("drawOfferBy", "username");
+    .populate("drawOfferBy", "username")
+    .populate("rematchOfferBy", "username");
 };
 // Determine the final result after a move.
 const updateGameOutcome = (document, chess) => {
