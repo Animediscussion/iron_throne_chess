@@ -4,6 +4,7 @@ import { Chess } from "chess.js";
 
 import User from "../models/User.js";
 import Game from "../models/Game.js";
+import { randomBytes } from "node:crypto";
 
 const PROMOTIONS = ["q", "r", "b", "n"];
 const ROOM_CODE_PATTERN = /^[A-F0-9]{10}$/;
@@ -187,6 +188,17 @@ const makeGameState = (document, chess) => {
         }
       : null,
     completedAt: document.completedAt || null,
+    rematchOffer: document.rematchOfferBy
+      ? {
+          playerId: getId(document.rematchOfferBy),
+          username: document.rematchOfferBy.username || null,
+          offeredAt: document.rematchOfferAt,
+        }
+      : null,
+
+    rematchGameId: getId(document.rematchGame) || null,
+
+    previousGameId: getId(document.previousGame) || null,
   };
 };
 
