@@ -244,6 +244,38 @@ const OnlineGamePage = () => {
       );
     };
 
+    const handleRematchReady = async ({ roomCode: newRoomCode, color }) => {
+      if (!newRoomCode || !color) return;
+
+      // Switch the active room immediately.
+      activeRoomRef.current = newRoomCode;
+
+      setRoomCode(newRoomCode);
+      setRoomCodeInput(newRoomCode);
+      setPlayerColor(color);
+
+      setSelectedSquare(null);
+      setLegalMoves([]);
+      setPendingPromotion(null);
+      setPendingMove(false);
+
+      setPresence({});
+      setError("");
+
+      try {
+        const response = await emitWithAck(socket, "room:join", {
+          roomCode: newRoomCode,
+        });
+
+        setGameState(response.game);
+        setPlayerColor(response.color);
+      } catch (err) {
+        setError(
+          "The rematch was created, but reconnecting failed: " + err.message,
+        );
+      }
+    };
+
     socket.on("connect", handleConnect);
     socket.on("disconnect", handleDisconnect);
     socket.on("connect_error", handleConnectError);
@@ -253,6 +285,7 @@ const OnlineGamePage = () => {
     socket.on("player:connection", handlePlayerConnection);
 
     socket.on("server:error", handleServerError);
+    socket.on("game:rematch-ready", handleRematchReady);
 
     socket.connect();
 
@@ -265,6 +298,7 @@ const OnlineGamePage = () => {
       socket.off("player:connection", handlePlayerConnection);
 
       socket.off("server:error", handleServerError);
+      socket.off("game:rematch-ready", handleRematchReady);
 
       socket.disconnect();
       socketRef.current = null;

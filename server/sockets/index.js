@@ -357,6 +357,25 @@ const requireValidSession = (socket) => {
   }
 };
 
+const generateUniqueRoomCode = async () => {
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const roomCode = randomBytes(3).toString("hex").toUpperCase();
+
+    const existingGame = await Game.exists({
+      roomCode,
+    });
+
+    if (!existingGame) {
+      return roomCode;
+    }
+  }
+
+  throw new SocketActionError(
+    "ROOM_CODE_GENERATION_FAILED",
+    "Could not generate a unique room code.",
+  );
+};
+
 const initializeSocket = (io) => {
   // Authenticate each Socket.IO connection using its JWT.
   io.use(async (socket, next) => {
@@ -1035,6 +1054,255 @@ const initializeSocket = (io) => {
         respond(socket, ack, {
           ok: true,
           game: state,
+        });
+      } catch (error) {
+        handleError(socket, ack, error);
+      }
+    });
+    socket.on("game:rematch-offer", async (payload, ack) => {
+      try {
+        requireValidSession(socket);
+
+        const roomCode = normalizeRoomCode(payload?.roomCode);
+
+        const state = await withRoomLock(roomCode, async () => {
+          const document = await Game.findOne({
+            roomCode,
+          });
+
+          if (!document) {
+            throw new SocketActionError(
+              "ROOM_NOT_FOUND",
+              "Game room not found.",
+            );
+          }
+
+          validateRoomPlayer(socket, roomCode, document);
+
+          if (document.status !== "completed") {
+            throw new SocketActionError(
+              "GAME_NOT_COMPLETED",
+              "A rematch can only be requested after the game ends.",
+            );
+          }
+
+          if (document.rematchGame) {
+            throw new SocketActionError(
+              "REMATCH_ALREADY_CREATED",
+              "A rematch has already been created.",
+            );
+          }
+
+          if (document.rematchOfferBy) {
+            throw new SocketActionError(
+              "REMATCH_ALREADY_OFFERED",
+              "A rematch request is already pending.",
+            );
+          }
+
+          document.rematchOfferBy = socket.data.user.id;
+
+          document.rematchOfferAt = new Date();
+
+          await document.save();
+
+          const populated = await populateGame(roomCode);
+
+          return makeGameState(populated, replayGame(populated));
+        });
+
+        io.to(roomCode).emit("game:state", state);
+
+        respond(socket, ack, {
+          ok: true,
+          game: state,
+        });
+      } catch (error) {
+        handleError(socket, ack, error);
+      }
+    });
+    socket.on("game:rematch-decline", async (payload, ack) => {
+      try {
+        requireValidSession(socket);
+
+        const roomCode = normalizeRoomCode(payload?.roomCode);
+
+        const state = await withRoomLock(roomCode, async () => {
+          const document = await Game.findOne({
+            roomCode,
+          });
+
+          if (!document) {
+            throw new SocketActionError(
+              "ROOM_NOT_FOUND",
+              "Game room not found.",
+            );
+          }
+
+          validateRoomPlayer(socket, roomCode, document);
+
+          if (document.status !== "completed") {
+            throw new SocketActionError(
+              "GAME_NOT_COMPLETED",
+              "The game is not completed.",
+            );
+          }
+
+          if (!document.rematchOfferBy) {
+            throw new SocketActionError(
+              "NO_REMATCH_OFFER",
+              "There is no pending rematch request.",
+            );
+          }
+
+          if (getId(document.rematchOfferBy) === socket.data.user.id) {
+            throw new SocketActionError(
+              "CANNOT_DECLINE_OWN_OFFER",
+              "You cannot decline your own rematch request.",
+            );
+          }
+
+          document.rematchOfferBy = null;
+          document.rematchOfferAt = null;
+
+          await document.save();
+
+          const populated = await populateGame(roomCode);
+
+          return makeGameState(populated, replayGame(populated));
+        });
+
+        io.to(roomCode).emit("game:state", state);
+
+        respond(socket, ack, {
+          ok: true,
+          game: state,
+        });
+      } catch (error) {
+        handleError(socket, ack, error);
+      }
+    });
+    socket.on("game:rematch-accept", async (payload, ack) => {
+      try {
+        requireValidSession(socket);
+
+        const roomCode = normalizeRoomCode(payload?.roomCode);
+
+        const result = await withRoomLock(roomCode, async () => {
+          const document = await Game.findOne({
+            roomCode,
+          });
+
+          if (!document) {
+            throw new SocketActionError(
+              "ROOM_NOT_FOUND",
+              "Game room not found.",
+            );
+          }
+
+          validateRoomPlayer(socket, roomCode, document);
+
+          if (document.status !== "completed") {
+            throw new SocketActionError(
+              "GAME_NOT_COMPLETED",
+              "The current game has not finished.",
+            );
+          }
+
+          if (!document.rematchOfferBy) {
+            throw new SocketActionError(
+              "NO_REMATCH_OFFER",
+              "There is no pending rematch request.",
+            );
+          }
+
+          if (getId(document.rematchOfferBy) === socket.data.user.id) {
+            throw new SocketActionError(
+              "CANNOT_ACCEPT_OWN_OFFER",
+              "You cannot accept your own rematch request.",
+            );
+          }
+
+          if (document.rematchGame) {
+            throw new SocketActionError(
+              "REMATCH_ALREADY_CREATED",
+              "A rematch already exists.",
+            );
+          }
+
+          const newRoomCode = await generateUniqueRoomCode();
+
+          // Swap the players' colors.
+          const newGame = await Game.create({
+            roomCode: newRoomCode,
+
+            createdBy: document.createdBy,
+
+            whitePlayer: document.blackPlayer,
+
+            blackPlayer: document.whitePlayer,
+
+            status: "active",
+
+            previousGame: document._id,
+          });
+
+          // Link the completed game to its rematch.
+          document.rematchGame = newGame._id;
+
+          document.rematchOfferBy = null;
+          document.rematchOfferAt = null;
+
+          await document.save();
+
+          const populatedNewGame = await populateGame(newRoomCode);
+
+          const newGameState = makeGameState(
+            populatedNewGame,
+            replayGame(populatedNewGame),
+          );
+
+          const populatedOldGame = await populateGame(roomCode);
+
+          const oldGameState = makeGameState(
+            populatedOldGame,
+            replayGame(populatedOldGame),
+          );
+
+          return {
+            newRoomCode,
+            newGameState,
+            oldGameState,
+            newGame: populatedNewGame,
+          };
+        });
+
+        // Update both players' old game screens.
+        io.to(roomCode).emit("game:state", result.oldGameState);
+
+        // Notify each player individually with their new color.
+        const playerSockets = await io.in(roomCode).fetchSockets();
+
+        for (const playerSocket of playerSockets) {
+          const userId = playerSocket.data.user?.id;
+
+          if (!userId) continue;
+
+          const color = getPlayerColor(result.newGame, userId);
+
+          if (!color) continue;
+
+          playerSocket.emit("game:rematch-ready", {
+            roomCode: result.newRoomCode,
+            color,
+            game: result.newGameState,
+          });
+        }
+
+        respond(socket, ack, {
+          ok: true,
+          game: result.oldGameState,
+          roomCode: result.newRoomCode,
         });
       } catch (error) {
         handleError(socket, ack, error);
