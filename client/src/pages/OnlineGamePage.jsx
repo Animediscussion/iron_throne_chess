@@ -550,6 +550,17 @@ const OnlineGamePage = () => {
     }
   };
 
+  const handleOfferRematch = () => {
+    return runGameAction("game:rematch-offer");
+  };
+
+  const handleAcceptRematch = () => {
+    return runGameAction("game:rematch-accept");
+  };
+
+  const handleDeclineRematch = () => {
+    return runGameAction("game:rematch-decline");
+  };
   // ------------------------------------
   // MOVE HISTORY
   // ------------------------------------
@@ -591,6 +602,9 @@ const OnlineGamePage = () => {
     !gameState?.drawOffer &&
     !pendingMove &&
     !lifecycleBusy;
+
+  const ownRematchOffer =
+    gameState?.rematchOffer?.playerId === currentPlayer?.id;
 
   return (
     <main className="game-page">
@@ -956,6 +970,61 @@ const OnlineGamePage = () => {
                 </Stack>
               </div>
             </>
+          )}
+
+          {gameState.status === "completed" && (
+            <Paper className="game-panel" radius="lg" p="lg">
+              <Title order={3}>Another Battle?</Title>
+
+              <Text size="sm" c="dimmed" mt="xs">
+                Challenge your opponent again. The kingdoms will switch sides.
+              </Text>
+
+              {gameState.rematchGameId ? (
+                <Alert color="green" mt="md">
+                  A rematch has been created. Both players are being transferred
+                  to the new battlefield.
+                </Alert>
+              ) : !gameState.rematchOffer ? (
+                <Button
+                  fullWidth
+                  color="yellow"
+                  variant="outline"
+                  mt="md"
+                  loading={lifecycleBusy}
+                  onClick={handleOfferRematch}
+                >
+                  Request Rematch
+                </Button>
+              ) : ownRematchOffer ? (
+                <Alert color="yellow" mt="md">
+                  Your rematch request is waiting for your opponent.
+                </Alert>
+              ) : (
+                <Stack mt="md" gap="sm">
+                  <Alert color="blue">
+                    Your opponent wants another battle!
+                  </Alert>
+
+                  <Button
+                    color="green"
+                    loading={lifecycleBusy}
+                    onClick={handleAcceptRematch}
+                  >
+                    Accept Rematch
+                  </Button>
+
+                  <Button
+                    color="red"
+                    variant="outline"
+                    loading={lifecycleBusy}
+                    onClick={handleDeclineRematch}
+                  >
+                    Decline Rematch
+                  </Button>
+                </Stack>
+              )}
+            </Paper>
           )}
 
           {error && (
