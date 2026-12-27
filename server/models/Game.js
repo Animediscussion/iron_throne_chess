@@ -104,6 +104,7 @@ const gameSchema = new mongoose.Schema(
         "draw",
         "agreed_draw",
         "resignation",
+        "timeout",
       ],
       default: null,
     },
@@ -147,9 +148,72 @@ const gameSchema = new mongoose.Schema(
       ref: "Game",
       default: null,
     },
+    timeControl: {
+      type: timeControlSchema,
+      default: () => ({
+        id: "untimed",
+        initialTimeMs: 0,
+        incrementMs: 0,
+      }),
+    },
+
+    whiteTimeMs: {
+      type: Number,
+      min: 0,
+      default: 0,
+    },
+
+    blackTimeMs: {
+      type: Number,
+      min: 0,
+      default: 0,
+    },
+
+    clockRunningColor: {
+      type: String,
+      enum: ["w", "b"],
+      default: null,
+    },
+
+    clockStartedAt: {
+      type: Date,
+      default: null,
+    },
   },
   {
     timestamps: true,
+  },
+);
+
+const timeControlSchema = new mongoose.Schema(
+  {
+    id: {
+      type: String,
+      enum: [
+        "untimed",
+        "bullet_1_0",
+        "blitz_3_2",
+        "blitz_5_0",
+        "rapid_10_0",
+        "rapid_15_10",
+      ],
+      default: "untimed",
+    },
+
+    initialTimeMs: {
+      type: Number,
+      min: 0,
+      default: 0,
+    },
+
+    incrementMs: {
+      type: Number,
+      min: 0,
+      default: 0,
+    },
+  },
+  {
+    _id: false,
   },
 );
 
