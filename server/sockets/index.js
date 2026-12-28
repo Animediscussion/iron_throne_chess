@@ -425,9 +425,12 @@ const initializeSocket = (io) => {
     document.endReason = endReason;
     document.completedAt = new Date();
 
-    // A completed game cannot have an active draw offer.
     document.drawOfferBy = null;
     document.drawOfferAt = null;
+
+    // Stop the clock permanently.
+    document.clockRunningColor = null;
+    document.clockStartedAt = null;
   };
 
   const updateGameOutcome = (document, chess) => {
