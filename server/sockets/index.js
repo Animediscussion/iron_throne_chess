@@ -5,6 +5,15 @@ import { Chess } from "chess.js";
 import User from "../models/User.js";
 import Game from "../models/Game.js";
 import { randomBytes } from "node:crypto";
+import { resolveTimeControl } from "../utils/timeControls.js";
+import {
+  getClockSnapshot,
+  settleRunningClock,
+  startClockForColor,
+  switchClockAfterMove,
+} from "../utils/gameClock.js";
+
+import { createClockScheduler } from "./clockScheduler.js";
 
 const PROMOTIONS = ["q", "r", "b", "n"];
 const ROOM_CODE_PATTERN = /^[A-F0-9]{10}$/;
@@ -152,6 +161,7 @@ const makeGameState = (document, chess) => {
     san: move.san,
     color: move.color,
     captured: move.captured || null,
+    clock: getClockSnapshot(document),
   }));
 
   return {
