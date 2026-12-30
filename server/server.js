@@ -51,8 +51,6 @@ const io = new Server(httpServer, {
   },
 });
 
-initializeSocket(io);
-
 // Start server
 const startServer = async () => {
   try {
@@ -71,6 +69,7 @@ const startServer = async () => {
     }
 
     await connectDB();
+    await initializeSocket(io);
 
     const PORT = process.env.PORT || 5000;
 

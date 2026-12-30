@@ -386,7 +386,7 @@ const generateUniqueRoomCode = async () => {
   );
 };
 
-const initializeSocket = (io) => {
+const initializeSocket = async (io) => {
   // Authenticate each Socket.IO connection using its JWT.
   io.use(async (socket, next) => {
     try {
@@ -1290,6 +1290,15 @@ const initializeSocket = (io) => {
           };
         });
 
+        const clockScheduler = createClockScheduler({
+          io,
+          withRoomLock,
+          replayGame,
+          completeGame,
+          populateGame,
+          makeGameState,
+        });
+
         // Update both players' old game screens.
         io.to(roomCode).emit("game:state", result.oldGameState);
 
@@ -1322,6 +1331,7 @@ const initializeSocket = (io) => {
       }
     });
   });
+  await clockScheduler.restore();
 };
 
 export default initializeSocket;
