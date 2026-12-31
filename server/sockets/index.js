@@ -1333,5 +1333,15 @@ const initializeSocket = async (io) => {
   });
   await clockScheduler.restore();
 };
+const selectedTimeControl = resolveTimeControl(
+  payload?.timeControlId ?? "untimed",
+);
+
+if (!selectedTimeControl) {
+  throw new SocketActionError(
+    "INVALID_TIME_CONTROL",
+    "The selected time control is not supported.",
+  );
+}
 
 export default initializeSocket;
