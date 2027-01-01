@@ -507,6 +507,17 @@ const initializeSocket = async (io) => {
               blackPlayer: null,
               status: "waiting",
               moves: [],
+              timeControl: {
+                id: selectedTimeControl.id,
+                initialTimeMs: selectedTimeControl.initialTimeMs,
+                incrementMs: selectedTimeControl.incrementMs,
+              },
+
+              whiteTimeMs: selectedTimeControl.initialTimeMs,
+              blackTimeMs: selectedTimeControl.initialTimeMs,
+
+              clockRunningColor: null,
+              clockStartedAt: null,
             });
 
             break;
